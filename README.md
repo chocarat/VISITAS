@@ -25,6 +25,14 @@ Abre <https://chocarat.github.io/VISITAS/index.html> en Chrome (Android) e inst�
 | `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | Iconos |
 | `guia.pdf` | Guía de uso |
 
+## Historial de versiones
+
+### v1.0 (16/12/2026)
+- Primera versión.
+- Fichas de visita con expediente autogenerado, fotos sueltas, de galería o en ráfaga, con marcas y pie de foto.
+- Listado estadístico en Word filtrable por periodo y objeto.
+- Copia automática, exportación/importación en JSON e intercambio con carpeta.
+
 ## Datos y privacidad
 
 Los datos se guardan en el propio dispositivo (IndexedDB). No se envían a ningún servidor. La librería `docx` (MIT) se carga desde internet solo al generar el listado en Word.
