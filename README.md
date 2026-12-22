@@ -4,14 +4,14 @@
 
 Aplicación web (PWA) para organizar las **visitas previas a un encargo**: presupuestos, consultas, informes preliminares y similares.
 
-**Versión 1.2** · 22/12/2026 · Autor: Javier Peña Alcalde
+**Versión 1.3** · 22/12/2026 · Autor: Javier Peña Alcalde
 
 ## Qué hace
 
 - Crea una ficha por visita con expediente autogenerado (`AAAAMMDD_VISnn`), fecha, objeto, **tipo de trabajo** (lista que crece con los tipos nuevos), lugar, posible cliente y observaciones (con dictado).
 - Registra el **seguimiento del presupuesto**: referencia, emisión (fecha e importe) y respuesta del cliente (pendiente, aceptado o rechazado, con fecha).
 - Hace fotos sueltas, desde galería o en **ráfaga**, y guarda los originales en carpeta (`expediente › Fotos`). En la ficha queda una copia reducida, con pie de foto y marcas (flechas, círculos, recuadros).
-- Genera desde Inicio un **listado estadístico en Word** (horizontal): resumen por objeto, por mes y por tipo de trabajo, resumen de presupuestos (emitidos, aceptados, rechazados, pendientes, importes, tasas de aceptación y plazos medios) y listado de visitas. Filtrable por periodo, objeto, tipo de trabajo y estado del presupuesto.
+- Muestra en pantalla una **vista previa del listado** y lo genera en **Word** (horizontal): resumen por objeto, por mes y por tipo de trabajo, resumen de presupuestos (emitidos, aceptados, rechazados, pendientes, importes, tasas de aceptación y plazos medios) y listado de visitas. Filtrable por periodo, objeto, tipo de trabajo y estado del presupuesto.
 - Copia de seguridad automática, exportación/importación en JSON e intercambio con una carpeta (OneDrive) para varios dispositivos.
 
 ## Uso
@@ -29,6 +29,9 @@ Abre <https://chocarat.github.io/VISITAS/index.html> en Chrome (Android) e inst�
 | `guia.pdf` | Guía de uso |
 
 ## Historial de versiones
+
+### v1.3 (22/12/2026)
+- Vista previa del listado en pantalla desde Inicio (sin generar el Word y sin conexión): resumen por objeto, mes y tipo de trabajo, resumen de presupuestos y listado de visitas, con las mismas cifras que el Word. Desde la vista previa se puede generar el Word.
 
 ### v1.2 (22/12/2026)
 - Nuevo campo «Tipo de trabajo» (Proyecto, Proyecto de reforma, Dictamen, IEE, CEE, Levantamiento…): se elige de una lista o se escribe uno nuevo, que pasa a la lista.
