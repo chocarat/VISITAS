@@ -4,13 +4,14 @@
 
 Aplicación web (PWA) para organizar las **visitas previas a un encargo**: presupuestos, consultas, informes preliminares y similares.
 
-**Versión 1.0** · 16/12/2026 · Autor: Javier Peña Alcalde
+**Versión 1.1** · 22/12/2026 · Autor: Javier Peña Alcalde
 
 ## Qué hace
 
 - Crea una ficha por visita con expediente autogenerado (`AAAAMMDD_VISnn`), fecha, objeto, lugar, posible cliente y observaciones (con dictado).
+- Registra el **seguimiento del presupuesto**: emitido (con fecha e importe) y respuesta del cliente (pendiente, aceptado o rechazado, con fecha).
 - Hace fotos sueltas, desde galería o en **ráfaga**, y guarda los originales en carpeta (`expediente › Fotos`). En la ficha queda una copia reducida, con pie de foto y marcas (flechas, círculos, recuadros).
-- Genera un **listado estadístico en Word** (resumen por objeto y por mes + listado de visitas) filtrable por periodo y objeto.
+- Genera desde Inicio un **listado estadístico en Word** (horizontal): resumen por objeto y por mes, resumen de presupuestos (emitidos, aceptados, rechazados, pendientes, importes, tasas de aceptación y plazos medios) y listado de visitas. Filtrable por periodo, objeto y estado del presupuesto.
 - Copia de seguridad automática, exportación/importación en JSON e intercambio con una carpeta (OneDrive) para varios dispositivos.
 
 ## Uso
@@ -28,6 +29,13 @@ Abre <https://chocarat.github.io/VISITAS/index.html> en Chrome (Android) e inst�
 | `guia.pdf` | Guía de uso |
 
 ## Historial de versiones
+
+### v1.1 (22/12/2026)
+- Nueva tarjeta «Presupuesto» en la ficha: emitido (fecha e importe) y respuesta (pendiente, aceptado, rechazado, con fecha).
+- Etiqueta del estado del presupuesto en la lista de visitas.
+- El listado estadístico pasa de Ajustes a Inicio (con filtros desplegables) y se genera en horizontal, con resumen de presupuestos y sin columna de fotos.
+- Nuevo filtro del listado por estado del presupuesto.
+- Las visitas anteriores siguen siendo compatibles (sin presupuesto).
 
 ### v1.0 (16/12/2026)
 - Primera versión.

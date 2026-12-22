@@ -34,10 +34,10 @@ button.sec{background:#e3e8ef;color:#c4302b}button.red{background:#7a1410}button
 <header class="top"><h1 id="tt">VISITAS</h1><button class="sec" onclick="go('home')">Inicio</button><button class="sec" onclick="abrirGuia()" title="Ayuda" aria-label="Ayuda">?</button><button class="sec" onclick="go('ajustes')">⚙</button></header>
 <main id="app"></main>
 <script>
-const VERSION='1.0',FECHA_V='16/12/2026',AUTOR='Javier Peña Alcalde',COL='#c4302b';
+const VERSION='1.1',FECHA_V='22/12/2026',AUTOR='Javier Peña Alcalde',COL='#c4302b';
 const OBJETOS=['PRESUPUESTO','CONSULTA','INFORME PRELIMINAR','OTROS'];
 const FONTS=['Arial','Calibri','Cambria','Times New Roman','Verdana','Tahoma','Georgia','Segoe UI'];
-const FMT0={font:'Arial',size:10,subcarpeta:true,intercambio:true,guardarOrig:true,lDesde:'',lHasta:'',lObj:''};
+const FMT0={font:'Arial',size:10,subcarpeta:true,intercambio:true,guardarOrig:true,lDesde:'',lHasta:'',lObj:'',lEst:''};
 let DIR=null;
 const hasDir=typeof window.showDirectoryPicker==='function';
 const $=s=>document.querySelector(s);
@@ -46,6 +46,10 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const opts=(l,v)=>l.map(x=>`<option ${String(x)===String(v)?'selected':''}>${esc(x)}</option>`).join('');
 const hoy=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
 const fmtF=f=>f?f.split('-').reverse().join('/'):'';
+const ESTL={sin:'Sin presupuesto',pendiente:'Pendiente',aceptado:'Aceptado',rechazado:'Rechazado'};
+const estV=v=>!v.pEmit?'sin':(v.pEst||'pendiente');
+const impN=v=>{const n=parseFloat(String(v.pImp==null?'':v.pImp).replace(',','.'));return isFinite(n)?n:0};
+const eur=n=>Number(n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
 let S,view={name:'home'},T,Q='';
 const dbp=new Promise((res,rej)=>{const r=indexedDB.open('visitas',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const kvGet=async k=>{const db=await dbp;return new Promise(r=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result)})};
@@ -59,7 +63,7 @@ function stubOf(v){if(v.stub)return v;const s={};Object.keys(v).forEach(k=>{if(k
 const idxState=()=>({...S,visitas:S.visitas.map(stubOf)});
 let persBusy=Promise.resolve();
 function persist(){persBusy=persBusy.then(async()=>{for(const id of [...DIRTY]){const v=S.visitas.find(x=>x.id===id);if(v&&!v.stub)await kvSet('v:'+id,v);DIRTY.delete(id)}await kvSet('state',idxState());autoCopia()}).catch(er=>console.error(er));return persBusy}
-function normV(v){v.fotos=v.fotos||[];v.mod=v.mod||0;['expediente','fecha','objeto','lugar','poblacion','cNombre','cNif','cTel','cEmail','cDir','observaciones'].forEach(k=>{if(v[k]==null)v[k]=''});return v}
+function normV(v){v.fotos=v.fotos||[];v.mod=v.mod||0;['expediente','fecha','objeto','lugar','poblacion','cNombre','cNif','cTel','cEmail','cDir','observaciones','pEmitF','pImp','pEst','pEstF'].forEach(k=>{if(v[k]==null)v[k]=''});v.pEmit=!!v.pEmit;return v}
 async function fullOf(id){const v=S.visitas.find(x=>x.id===id);if(v&&!v.stub)return v;const r=await kvGet('v:'+id);return r?normV(r):null}
 async function cargar(id){const i=S.visitas.findIndex(x=>x.id===id);if(i<0)return false;if(!S.visitas[i].stub)return true;let r=await kvGet('v:'+id);
   if(!r&&DIR){try{if(await xPerm()){const d=await xDir();const fh=await d.getFileHandle('visita-'+id+'.json');const o=JSON.parse(await(await fh.getFile()).text());r=o.visita}}catch(_){}}
@@ -70,7 +74,7 @@ async function migrar(){let ch=false;for(let i=0;i<S.visitas.length;i++){const v
 async function adoptar(){const keep=[];let falta=0;for(const v of S.visitas){if(!v.stub){await kvSet('v:'+v.id,v);keep.push(stubOf(v))}else if(await kvGet('v:'+v.id))keep.push(v);else falta++}S.visitas=keep;DIRTY.clear();if(falta)alert(falta+' visita(s) de esa copia no traen sus datos (es una copia automática). Pulsa «Sincronizar con la carpeta» para traerlas desde Intercambio.')}
 const V=()=>S.visitas.find(x=>x.id===view.id);
 const target=t=>t==='s'?S.studio:t==='f'?S.fmt:V();
-function norm(){S.fmt=Object.assign({},FMT0,S.fmt||{});S.studio=S.studio||{nombre:'',lineas:'',logo:null};S.visitas=S.visitas||[];S.visitas.forEach(v=>{if(!v.stub)normV(v)})}
+function norm(){S.fmt=Object.assign({},FMT0,S.fmt||{});S.studio=S.studio||{nombre:'',lineas:'',logo:null};S.visitas=S.visitas||[];S.visitas.forEach(v=>{if(v.stub){if(v.pEmit==null)v.pEmit=false}else normV(v)})}
 function toast(t){let d=document.getElementById('toast');if(!d){d=document.createElement('div');d.id='toast';d.style.cssText='position:fixed;left:12px;right:12px;bottom:84px;background:#222;color:#fff;padding:10px 14px;border-radius:8px;z-index:90;text-align:center;font-size:15px';document.body.appendChild(d)}d.textContent=t;d.style.display='block';clearTimeout(d._t);d._t=setTimeout(()=>{d.style.display='none'},3800)}
 function genExp(fecha){const pre=String(fecha||hoy()).replace(/-/g,'')+'_VIS';let mx=0;S.visitas.forEach(v=>{const e=String(v.expediente||'');if(e.startsWith(pre)){const n=parseInt(e.slice(pre.length),10);if(n>mx)mx=n}});return pre+String(mx+1).padStart(2,'0')}
 
@@ -175,18 +179,26 @@ function render(){
   document.querySelectorAll('[data-k]').forEach(el=>{const h=()=>{const o=target(el.dataset.t);o[el.dataset.k]=el.type==='checkbox'?el.checked:el.value;save()};el.oninput=h;el.onchange=()=>{h();if(el.dataset.k==='cNombre')autoCliente()}});
   const bs=document.getElementById('bq');if(bs)bs.oninput=()=>{Q=bs.value;document.getElementById('lst').innerHTML=listaHtml()}}
 const objTag=v=>v.objeto?`<span class="tag">${esc(v.objeto)}</span>`:'';
+const PCOL={pendiente:['#fff3cd','#7a5a00'],aceptado:['#dff3e3','#1d5a2a'],rechazado:['#e6e6e6','#444']};
+function presTag(v){if(!v.pEmit)return '';const e=estV(v),c=PCOL[e],im=impN(v);return `<span class="tag" style="background:${c[0]};color:${c[1]};margin-left:4px">Pres. ${ESTL[e].toLowerCase()}${im?' · '+esc(eur(im)):''}</span>`}
 function listaHtml(){
   const q=Q.trim().toLowerCase();
   const l=[...S.visitas].filter(v=>!q||[v.expediente,v.cNombre,v.lugar,v.poblacion,v.objeto,v.observaciones].some(x=>String(x||'').toLowerCase().includes(q)))
     .sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))||String(b.expediente||'').localeCompare(String(a.expediente||'')));
   if(!l.length)return `<p class="mut">${S.visitas.length?'Ninguna visita coincide con la búsqueda.':'Crea tu primera visita con «+ Nueva visita» y revisa antes los Ajustes (⚙): carpeta de guardado y estudio.'}</p>`;
-  return l.map(v=>`<div class="card" style="border-left:8px solid ${COL};cursor:pointer" onclick="go('visita','${v.id}')"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(v.expediente)||'(sin expediente)'}</b>${objTag(v)}</div>
+  return l.map(v=>`<div class="card" style="border-left:8px solid ${COL};cursor:pointer" onclick="go('visita','${v.id}')"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(v.expediente)||'(sin expediente)'}</b><span style="text-align:right">${objTag(v)}${presTag(v)}</span></div>
     <div class="mut">${fmtF(v.fecha)} · ${v.stub?v.nFotos:(v.fotos||[]).length} foto${(v.stub?v.nFotos:(v.fotos||[]).length)===1?'':'s'}</div>
     ${v.cNombre?`<div>${esc(v.cNombre)}</div>`:''}${v.lugar||v.poblacion?`<div class="mut">${esc([v.lugar,v.poblacion].filter(Boolean).join(' · '))}</div>`:''}</div>`).join('')}
 function vHome(){
+  const f=S.fmt,objs=[...new Set([...OBJETOS,...S.visitas.map(v=>v.objeto).filter(Boolean)])];
   return `<button class="big" onclick="nuevaVisita()">+ Nueva visita</button><label style="display:block;text-align:center;background:#e3e8ef;color:${COL};padding:13px;border-radius:8px;margin:4px 0">📥 Importar visita desde archivo<input type="file" accept=".json,application/json" multiple hidden onchange="importarVisita(this)"></label>${DIR&&S.fmt.intercambio!==false?'<button class="sec" style="width:100%;padding:13px;margin:4px 0" onclick="sincronizar()">🔄 Sincronizar con la carpeta</button>':''}
+  <button class="sec" style="width:100%;padding:13px;margin:4px 0" onclick="generarListado(this)">📄 Generar listado estadístico (Word)</button>
+  <details class="card" style="margin:4px 0 8px"><summary style="cursor:pointer;padding:4px 0;color:#555">Filtros del listado: periodo, objeto y presupuesto</summary>
+  <div class="row"><div><label>Desde</label><input type="date" data-t="f" data-k="lDesde" value="${esc(f.lDesde)}"></div><div><label>Hasta</label><input type="date" data-t="f" data-k="lHasta" value="${esc(f.lHasta)}"></div></div>
+  <label>Objeto</label><select data-t="f" data-k="lObj"><option value="">Todos</option>${objs.map(o=>`<option ${f.lObj===o?'selected':''}>${esc(o)}</option>`).join('')}</select>
+  <label>Presupuesto</label><select data-t="f" data-k="lEst">${[['','Todas las visitas'],['sin','Sin presupuesto'],['emitido','Con presupuesto emitido (cualquier estado)'],['pendiente','Pendiente de respuesta'],['aceptado','Aceptado'],['rechazado','Rechazado']].map(([k,t])=>`<option value="${k}" ${f.lEst===k?'selected':''}>${t}</option>`).join('')}</select></details>
   ${S.visitas.length>3?`<input type="text" id="bq" placeholder="Buscar por cliente, lugar, expediente u objeto…" value="${esc(Q)}" style="margin:8px 0">`:''}<div style="height:8px"></div><div id="lst">${listaHtml()}</div>`}
-function vVisita(){const v=V();
+function vVisita(){const v=V(),est=estV(v);
   const clientes=[...new Set(S.visitas.map(x=>String(x.cNombre||'').trim()).filter(Boolean))];
   return `<div class="card"><h3>Visita</h3>
   <label>Expediente</label><div class="row"><input type="text" data-t="v" data-k="expediente" value="${esc(v.expediente)}"><button class="sec" onclick="regenExp()" title="Generar de nuevo según la fecha">↻</button></div>
@@ -199,6 +211,12 @@ function vVisita(){const v=V();
   <label>Email</label><input type="email" data-t="v" data-k="cEmail" value="${esc(v.cEmail)}">
   <label>Dirección de contacto</label><input type="text" data-t="v" data-k="cDir" value="${esc(v.cDir)}"></div>
   <div class="card"><h3>Observaciones</h3><textarea id="obs" style="min-height:200px" data-t="v" data-k="observaciones" placeholder="Qué se ha visto, qué se pide, plazos, cosas a recordar…">${esc(v.observaciones)}</textarea><button class="sec" onclick="dictar('obs')">🎤 Dictar</button></div>
+  <div class="card"><h3>Presupuesto</h3>
+  <label class="chk" style="border:0"><input type="checkbox" ${v.pEmit?'checked':''} onchange="togEmit(this)">Presupuesto emitido</label>
+  ${v.pEmit?`<div class="row"><div><label>Fecha de emisión</label><input type="date" data-t="v" data-k="pEmitF" value="${esc(v.pEmitF)}"></div><div><label>Importe (€)</label><input type="number" inputmode="decimal" step="0.01" min="0" data-t="v" data-k="pImp" value="${esc(v.pImp)}"></div></div>
+  <p class="mut" style="margin:4px 0">Usa siempre el mismo criterio para el importe (con o sin IVA) para que las sumas del listado sean coherentes.</p>
+  <label>Respuesta del cliente</label><select onchange="setEst(this)">${['pendiente','aceptado','rechazado'].map(k=>`<option value="${k}" ${est===k?'selected':''}>${ESTL[k]}</option>`).join('')}</select>
+  ${est!=='pendiente'?`<label>Fecha de la respuesta</label><input type="date" data-t="v" data-k="pEstF" value="${esc(v.pEstF)}">`:''}`:''}</div>
   <div class="card"><h3>Fotos (${v.fotos.length})</h3>
   <label class="sec" style="display:inline-block;background:${COL};color:#fff;padding:11px 14px;border-radius:8px">📷 Hacer foto<input type="file" accept="image/*" capture="environment" hidden onchange="addFotos(this)"></label>
   <label style="display:inline-block;background:#e3e8ef;color:${COL};padding:11px 14px;border-radius:8px">🖼 Galería<input type="file" accept="image/*" multiple hidden onchange="addFotos(this)"></label>
@@ -206,16 +224,13 @@ function vVisita(){const v=V();
   ${v.fotos.map((f,i)=>`<div class="ph"><img src="${f.data}"><div class="f"><input type="text" id="pie${i}" placeholder="Pie de foto" value="${esc(f.pie)}" oninput="V().fotos[${i}].pie=this.value;save()"><button class="sec" onclick="dictar('pie${i}')">🎤 Dictar pie</button>
   <button onclick="editFoto(${i})">✏ Marcar</button>${f.orig?`<button class="sec" onclick="restFoto(${i})">↺ Original</button>`:''}<button class="sec" onclick="moveFoto(${i},-1)">↑</button><button class="sec" onclick="moveFoto(${i},1)">↓</button><button class="red" onclick="delFoto(${i})">✕</button></div></div>`).join('')}</div>
   <button class="sec" onclick="go('home')">Volver</button><button class="sec" onclick="exportarVisita()">📤 Exportar visita</button><button class="red" onclick="delVisita()">Borrar visita</button>`}
+function togEmit(cb){const v=V();v.pEmit=cb.checked;if(v.pEmit){if(!v.pEmitF)v.pEmitF=hoy();if(!v.pEst)v.pEst='pendiente'}save();render()}
+function setEst(sel){const v=V();v.pEst=sel.value;if(v.pEst==='pendiente')v.pEstF='';else if(!v.pEstF)v.pEstF=hoy();save();render()}
 function vAjustes(){const s=S.studio,f=S.fmt;
-  const objs=[...new Set([...OBJETOS,...S.visitas.map(v=>v.objeto).filter(Boolean)])];
   return `<div class="card"><h3>Estudio</h3><label>Nombre (cabecera y pie del listado)</label><input type="text" data-t="s" data-k="nombre" value="${esc(s.nombre)}">
   <label>Líneas de contacto (dirección, teléfono, email…; van en el pie)</label><textarea data-t="s" data-k="lineas">${esc(s.lineas)}</textarea>
   <label>Logo del estudio (cabecera del listado, izquierda)</label>${s.logo?`<img src="${s.logo}" style="max-height:60px;display:block;margin:6px 0">`:''}<input type="file" accept="image/*" onchange="setLogo(this)"></div>
-  <div class="card"><h3>Listado estadístico (Word)</h3><p class="mut">Genera un Word con el listado de visitas (fecha, expediente, cliente, lugar, objeto y nº de fotos) y un resumen por objeto y por mes.</p>
-  <div class="row"><div><label>Desde</label><input type="date" data-t="f" data-k="lDesde" value="${esc(f.lDesde)}"></div><div><label>Hasta</label><input type="date" data-t="f" data-k="lHasta" value="${esc(f.lHasta)}"></div></div>
-  <label>Objeto</label><select data-t="f" data-k="lObj"><option value="">Todos</option>${objs.map(o=>`<option ${f.lObj===o?'selected':''}>${esc(o)}</option>`).join('')}</select>
-  <button class="big" style="margin-top:10px" onclick="generarListado(this)">📄 Generar listado Word</button></div>
-  <div class="card"><h3>Formato del Word</h3>
+  <div class="card"><h3>Formato del Word</h3><p class="mut">El listado estadístico se genera desde Inicio.</p>
   <label>Tipo de letra</label><select data-t="f" data-k="font">${opts(FONTS,f.font)}</select>
   <label>Tamaño del texto (pt)</label><select data-t="f" data-k="size">${opts([9,9.5,10,10.5,11,12],f.size)}</select></div>
   <div class="card"><h3>Carpeta de guardado</h3>${hasDir?`<p class="mut">${DIR?'Carpeta actual: <b>'+esc(DIR.name)+'</b>. Las fotos originales y los Word se guardan aquí.':'Sin carpeta elegida: los Word se comparten con el menú de Android y no se guardan los originales de las fotos.'}</p>
@@ -227,7 +242,7 @@ function vAjustes(){const s=S.studio,f=S.fmt;
   <div class="card"><button class="sec" onclick="go('acerca')">Acerca de · versión ${VERSION}</button></div>`}
 function vAcerca(){return `<div class="card" style="text-align:center"><img src="icon-192.png" style="width:96px;border-radius:18px"><h3>VISITAS</h3><div class="mut">Versión ${VERSION} · ${FECHA_V}</div></div>
   <div class="card"><h3>Ayuda</h3><p>Guía de uso: instalación, ajustes, fichas de visita, fotos, listado estadístico y copias de seguridad.</p><a href="guia.pdf" target="_blank" rel="noopener" style="display:block;text-align:center;background:${COL};color:#fff;padding:13px;border-radius:8px;text-decoration:none;font-size:16px">📖 Abrir la guía de uso (PDF)</a></div>
-  <div class="card"><h3>Información</h3><p>Aplicación web para organizar las visitas previas a un encargo (presupuestos, consultas, informes preliminares): ficha con el posible cliente, el objeto y las observaciones, fotos en ráfaga guardadas en carpeta y listado estadístico en Word.</p>
+  <div class="card"><h3>Información</h3><p>Aplicación web para organizar las visitas previas a un encargo (presupuestos, consultas, informes preliminares): ficha con el posible cliente, el objeto y las observaciones, seguimiento del presupuesto (emitido, importe y respuesta), fotos en ráfaga guardadas en carpeta y listado estadístico en Word.</p>
   <p class="mut">Los datos se guardan únicamente en este dispositivo (navegador). No se envían a ningún servidor. Haz copias con Exportar JSON en Ajustes.</p></div>
   <div class="card"><h3>Aviso</h3><p>Esta aplicación se ha creado para uso personal de su autor y se publica tal cual, sin garantía de ningún tipo. Quien la utilice lo hace bajo su exclusiva responsabilidad. El autor no responde de los daños, pérdidas de datos o perjuicios derivados de su uso, ni de la exactitud de los documentos que genera, que debe revisar y firmar el técnico competente. No sustituye al criterio profesional ni a la normativa aplicable.</p></div>
   <div class="card"><h3>Autor</h3><p>${esc(AUTOR)}</p><h3>Licencia</h3><p>© 2026 Javier Peña Alcalde. Licencia MIT: puedes usar, copiar, modificar y compartir esta aplicación conservando el aviso de copyright y de licencia. Se ofrece «tal cual», sin garantía.</p>
@@ -236,7 +251,7 @@ function vAcerca(){return `<div class="card" style="text-align:center"><img src=
   <button class="sec" onclick="go('ajustes')">Volver</button>`}
 
 // ===== Acciones =====
-function nuevaVisita(){const f=hoy(),v={id:uid(),expediente:genExp(f),fecha:f,objeto:'PRESUPUESTO',lugar:'',poblacion:'',cNombre:'',cNif:'',cTel:'',cEmail:'',cDir:'',observaciones:'',fotos:[],mod:Date.now()};S.visitas.push(v);DIRTY.add(v.id);save();go('visita',v.id)}
+function nuevaVisita(){const f=hoy(),v={id:uid(),expediente:genExp(f),fecha:f,objeto:'PRESUPUESTO',lugar:'',poblacion:'',cNombre:'',cNif:'',cTel:'',cEmail:'',cDir:'',observaciones:'',pEmit:false,pEmitF:'',pImp:'',pEst:'',pEstF:'',fotos:[],mod:Date.now()};S.visitas.push(v);DIRTY.add(v.id);save();go('visita',v.id)}
 function regenExp(){const v=V(),otro=S.visitas.filter(x=>x.id!==v.id);const keep=S.visitas;S.visitas=otro;const e=genExp(v.fecha);S.visitas=keep;v.expediente=e;save();render();toast('Expediente: '+e)}
 function autoCliente(){const v=V(),n=String(v.cNombre||'').trim().toLowerCase();if(!n)return;
   const p=S.visitas.find(x=>x.id!==v.id&&String(x.cNombre||'').trim().toLowerCase()===n);
@@ -325,20 +340,25 @@ async function importar(inp){const f=inp.files[0];if(f){const t=await f.text();i
 const b64=u=>Uint8Array.from(atob(u.split(',')[1]),c=>c.charCodeAt(0));
 function loadScript(u){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>ko(new Error('No se pudo cargar '+u));document.head.appendChild(s)})}
 async function loadDocx(){for(const u of ['https://unpkg.com/docx@9/dist/index.iife.js','https://cdn.jsdelivr.net/npm/docx@9/dist/index.iife.js']){try{await loadScript(u);if(typeof docx!=='undefined')return}catch(_){}}throw new Error('No se pudo cargar la librería docx (¿sin conexión?)')}
-function datosListado(){const F=S.fmt,l=S.visitas.filter(v=>(!F.lDesde||String(v.fecha||'')>=F.lDesde)&&(!F.lHasta||String(v.fecha||'')<=F.lHasta)&&(!F.lObj||v.objeto===F.lObj))
+const dias=(a,b)=>{const x=Date.parse(a),y=Date.parse(b);return isNaN(x)||isNaN(y)||y<x?null:Math.round((y-x)/864e5)};
+const media=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length*10)/10:null;
+const pct=(a,b)=>b?(Math.round(a*1000/b)/10).toString().replace('.',',')+' %':'—';
+function datosListado(){const F=S.fmt,l=S.visitas.filter(v=>(!F.lDesde||String(v.fecha||'')>=F.lDesde)&&(!F.lHasta||String(v.fecha||'')<=F.lHasta)&&(!F.lObj||v.objeto===F.lObj)&&(!F.lEst||(F.lEst==='emitido'?!!v.pEmit:estV(v)===F.lEst)))
     .sort((a,b)=>String(a.fecha||'').localeCompare(String(b.fecha||''))||String(a.expediente||'').localeCompare(String(b.expediente||'')));
   const por={},mes={};l.forEach(v=>{const o=v.objeto||'(sin objeto)';por[o]=(por[o]||0)+1;const m=String(v.fecha||'').slice(0,7)||'(sin fecha)';mes[m]=(mes[m]||0)+1});
-  return {l,por,mes}}
-const nFot=v=>v.stub?(v.nFotos||0):(v.fotos||[]).length;
+  const pr={emit:0,pendiente:0,aceptado:0,rechazado:0,iEmit:0,iPendiente:0,iAceptado:0,iRechazado:0,dEm:[],dRe:[]};
+  l.forEach(v=>{if(!v.pEmit)return;const e=estV(v),im=impN(v);pr.emit++;pr.iEmit+=im;pr[e]++;pr['i'+e[0].toUpperCase()+e.slice(1)]+=im;
+    const a=dias(v.fecha,v.pEmitF);if(a!=null)pr.dEm.push(a);if(e!=='pendiente'){const b=dias(v.pEmitF,v.pEstF);if(b!=null)pr.dRe.push(b)}});
+  return {l,por,mes,pr}}
 async function generarListado(btn){const t=btn.textContent;btn.textContent='Generando…';
   window.__dirOk=DIR?await permisoDir():false;
-  try{if(!datosListado().l.length){alert('No hay visitas en ese periodo u objeto.');return}
+  try{if(!datosListado().l.length){alert('No hay visitas con esos filtros (periodo, objeto o presupuesto).');return}
     if(typeof docx==='undefined')await loadDocx();await generarListado0()}
   catch(e){alert('Error al generar: '+(e&&e.message||e)+'\n'+((e&&e.stack)||'').slice(0,300))}
   btn.textContent=t}
 async function generarListado0(){
-  const st=S.studio,F=S.fmt,d=docx,W=9072,font=F.font,sz=Math.round(F.size*2),AL=d.AlignmentType,fill=COL.replace('#','').toUpperCase(),fc='FFFFFF';
-  const {l,por,mes}=datosListado();
+  const st=S.studio,F=S.fmt,d=docx,W=14570,font=F.font,sz=Math.round(F.size*2),AL=d.AlignmentType,fill=COL.replace('#','').toUpperCase(),fc='FFFFFF';
+  const {l,por,mes,pr}=datosListado();
   const bd={style:d.BorderStyle.SINGLE,size:4,color:'8C8C8C'},borders={top:bd,bottom:bd,left:bd,right:bd,insideHorizontal:bd,insideVertical:bd};
   const nb={style:d.BorderStyle.NONE,size:0,color:'FFFFFF'},noB={top:nb,bottom:nb,left:nb,right:nb,insideHorizontal:nb,insideVertical:nb};
   const tx=(t,x={})=>new d.TextRun({text:String(t==null?'':t),bold:x.b,size:x.s||sz,color:x.c,font});
@@ -351,20 +371,39 @@ async function generarListado0(){
   const kids=[];
   kids.push(new d.Paragraph({alignment:AL.CENTER,spacing:{after:60},children:[tx('LISTADO DE VISITAS',{b:true,s:sz+8})]}));
   const per=(F.lDesde||F.lHasta)?('Periodo: '+(F.lDesde?fmtF(F.lDesde):'inicio')+' a '+(F.lHasta?fmtF(F.lHasta):fmtF(hoy()))):'Periodo: todas las fechas';
-  kids.push(...pp(per+' · Objeto: '+(F.lObj||'todos')+' · Emitido el '+fmtF(hoy()),{al:AL.CENTER,after:160,s:sz-2,c:'555555'}));
+  const estTxt={'':'todas','sin':'sin presupuesto','emitido':'con presupuesto emitido','pendiente':'pendientes de respuesta','aceptado':'aceptados','rechazado':'rechazados'}[F.lEst||''];
+  kids.push(...pp(per+' · Objeto: '+(F.lObj||'todos')+' · Presupuesto: '+estTxt+' · Emitido el '+fmtF(hoy()),{al:AL.CENTER,after:160,s:sz-2,c:'555555'}));
   kids.push(title('RESUMEN'));
   const c1=5072,c2=2000,c3=2000,tot=l.length;
   const hr=(a,b,c)=>row([cell(pp(a,{b:true,c:fc,after:0}),c1,{fill}),cell(pp(b,{b:true,c:fc,after:0,al:AL.CENTER}),c2,{fill}),cell(pp(c,{b:true,c:fc,after:0,al:AL.CENTER}),c3,{fill})],true);
   const objs=Object.keys(por).sort((a,b)=>por[b]-por[a]||a.localeCompare(b));
-  kids.push(table([hr('Objeto','Visitas','%'),...objs.map(o=>row([cell(pp(o,{after:0}),c1),cell(pp(por[o],{after:0,al:AL.CENTER}),c2),cell(pp(Math.round(por[o]*1000/tot)/10+' %',{after:0,al:AL.CENTER}),c3)])),
+  kids.push(table([hr('Objeto','Visitas','%'),...objs.map(o=>row([cell(pp(o,{after:0}),c1),cell(pp(por[o],{after:0,al:AL.CENTER}),c2),cell(pp(pct(por[o],tot),{after:0,al:AL.CENTER}),c3)])),
     row([cell(pp('TOTAL',{b:true,after:0}),c1),cell(pp(tot,{b:true,after:0,al:AL.CENTER}),c2),cell(pp('100 %',{b:true,after:0,al:AL.CENTER}),c3)])],[c1,c2,c3]));
   kids.push(new d.Paragraph({spacing:{after:120},children:[]}));
   const ms=Object.keys(mes).sort();
-  kids.push(table([hr('Mes','Visitas','%'),...ms.map(m=>row([cell(pp(fm(m),{after:0}),c1),cell(pp(mes[m],{after:0,al:AL.CENTER}),c2),cell(pp(Math.round(mes[m]*1000/tot)/10+' %',{after:0,al:AL.CENTER}),c3)]))],[c1,c2,c3]));
+  kids.push(table([hr('Mes','Visitas','%'),...ms.map(m=>row([cell(pp(fm(m),{after:0}),c1),cell(pp(mes[m],{after:0,al:AL.CENTER}),c2),cell(pp(pct(mes[m],tot),{after:0,al:AL.CENTER}),c3)]))],[c1,c2,c3]));
+  kids.push(title('PRESUPUESTOS'));
+  const dec=pr.aceptado+pr.rechazado,mEm=media(pr.dEm),mRe=media(pr.dRe),dd=x=>x==null?'—':String(x).replace('.',',')+' días';
+  const pc1=5072,pc2=2000,pc3=2000;
+  const hp=row([cell(pp('Concepto',{b:true,c:fc,after:0}),pc1,{fill}),cell(pp('Nº',{b:true,c:fc,after:0,al:AL.CENTER}),pc2,{fill}),cell(pp('Importe / %',{b:true,c:fc,after:0,al:AL.CENTER}),pc3,{fill})],true);
+  const pr3=(a,b,c,bold)=>row([cell(pp(a,{after:0,b:bold}),pc1),cell(pp(b,{after:0,al:AL.CENTER,b:bold}),pc2),cell(pp(c,{after:0,al:AL.CENTER,b:bold}),pc3)]);
+  kids.push(table([hp,
+    pr3('Visitas del listado',tot,'',false),
+    pr3('Presupuestos emitidos',pr.emit,pct(pr.emit,tot)+' de las visitas',true),
+    pr3('  Aceptados',pr.aceptado,eur(pr.iAceptado),false),
+    pr3('  Rechazados',pr.rechazado,eur(pr.iRechazado),false),
+    pr3('  Pendientes de respuesta',pr.pendiente,eur(pr.iPendiente),false),
+    pr3('Importe total emitido',pr.emit,eur(pr.iEmit),true),
+    pr3('Importe medio por presupuesto emitido','',pr.emit?eur(pr.iEmit/pr.emit):'—',false),
+    pr3('Tasa de aceptación sobre emitidos','',pct(pr.aceptado,pr.emit),false),
+    pr3('Tasa de aceptación sobre respondidos','',pct(pr.aceptado,dec),false),
+    pr3('Plazo medio entre la visita y el presupuesto','',dd(mEm),false),
+    pr3('Plazo medio entre el presupuesto y la respuesta','',dd(mRe),false)],[pc1,pc2,pc3]));
+  kids.push(...pp('El importe se suma tal como se ha introducido en cada visita (con o sin IVA). Los plazos solo cuentan visitas con las dos fechas rellenadas.',{s:sz-4,c:'666666',after:0}));
   kids.push(title('LISTADO'));
-  const cw=[1050,1750,2050,2350,1300,572],ss=sz-2;
-  const h2=row(['Fecha','Expediente','Cliente','Lugar','Objeto','Fotos'].map((t,i)=>cell(pp(t,{b:true,c:fc,after:0,s:ss,al:i===5?AL.CENTER:undefined}),cw[i],{fill})),true);
-  kids.push(table([h2,...l.map(v=>row([fmtF(v.fecha),v.expediente,v.cNombre,[v.lugar,v.poblacion].filter(Boolean).join(', '),v.objeto,String(nFot(v))].map((t,i)=>cell(pp(t,{after:0,s:ss,al:i===5?AL.CENTER:undefined}),cw[i]))))],cw));
+  const cw=[1100,1800,2300,2800,1400,1500,1270,1300,1100],ss=sz-2;
+  const h2=row(['Fecha','Expediente','Cliente','Lugar','Objeto','Presup. emitido','Importe','Respuesta','Fecha resp.'].map((t,i)=>cell(pp(t,{b:true,c:fc,after:0,s:ss,al:i>=5?AL.CENTER:undefined}),cw[i],{fill})),true);
+  kids.push(table([h2,...l.map(v=>{const e=estV(v),im=impN(v);return row([fmtF(v.fecha),v.expediente,v.cNombre,[v.lugar,v.poblacion].filter(Boolean).join(', '),v.objeto,v.pEmit?(fmtF(v.pEmitF)||'Sí'):'—',v.pEmit&&im?eur(im):'—',v.pEmit?ESTL[e]:'—',v.pEmit&&e!=='pendiente'?(fmtF(v.pEstF)||'—'):'—'].map((t,i)=>cell(pp(t,{after:0,s:ss,al:i>=5?AL.CENTER:undefined}),cw[i])))})],cw));
   const img2=(u,w,h,hh)=>new d.ImageRun({data:b64(u),type:'png',transformation:{width:Math.round(hh*w/h),height:hh}});
   const sp=new d.Paragraph({spacing:{after:0},children:[]});
   const left=st.logo?[new d.Paragraph({spacing:{after:0},indent:{left:-90},children:[img2(st.logo,st.lw,st.lh,40)]})]:[new d.Paragraph('')];
@@ -373,7 +412,7 @@ async function generarListado0(){
   const contacto=[st.nombre,...String(st.lineas||'').split('\n')].map(s=>String(s||'').trim()).filter(Boolean).join(' · ');
   const foot=new d.Footer({children:[new d.Paragraph({alignment:AL.CENTER,spacing:{after:0},children:[new d.TextRun({text:contacto,size:sz-4,font,color:'666666'})]}),
     new d.Paragraph({alignment:AL.CENTER,children:[new d.TextRun({size:sz-4,font,color:'666666',children:['Listado de visitas · Página ',d.PageNumber.CURRENT,' de ',d.PageNumber.TOTAL_PAGES]})]})]});
-  const doc=new d.Document({styles:{default:{document:{run:{font,size:sz}}}},sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:1134,bottom:1134,left:1417,right:1417,header:400,footer:400}}},headers:{default:hdr},footers:{default:foot},children:kids}]});
+  const doc=new d.Document({styles:{default:{document:{run:{font,size:sz}}}},sections:[{properties:{page:{size:{width:11906,height:16838,orientation:d.PageOrientation.LANDSCAPE},margin:{top:1134,bottom:1134,left:1134,right:1134,header:400,footer:400}}},headers:{default:hdr},footers:{default:foot},children:kids}]});
   const blob=await d.Packer.toBlob(doc);
   const name='Listado-visitas_'+hoy().replace(/-/g,'')+'.docx';
   const file=new File([blob],name,{type:blob.type});
