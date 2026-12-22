@@ -4,14 +4,14 @@
 
 Aplicación web (PWA) para organizar las **visitas previas a un encargo**: presupuestos, consultas, informes preliminares y similares.
 
-**Versión 1.1** · 22/12/2026 · Autor: Javier Peña Alcalde
+**Versión 1.2** · 22/12/2026 · Autor: Javier Peña Alcalde
 
 ## Qué hace
 
-- Crea una ficha por visita con expediente autogenerado (`AAAAMMDD_VISnn`), fecha, objeto, lugar, posible cliente y observaciones (con dictado).
-- Registra el **seguimiento del presupuesto**: emitido (con fecha e importe) y respuesta del cliente (pendiente, aceptado o rechazado, con fecha).
+- Crea una ficha por visita con expediente autogenerado (`AAAAMMDD_VISnn`), fecha, objeto, **tipo de trabajo** (lista que crece con los tipos nuevos), lugar, posible cliente y observaciones (con dictado).
+- Registra el **seguimiento del presupuesto**: referencia, emisión (fecha e importe) y respuesta del cliente (pendiente, aceptado o rechazado, con fecha).
 - Hace fotos sueltas, desde galería o en **ráfaga**, y guarda los originales en carpeta (`expediente › Fotos`). En la ficha queda una copia reducida, con pie de foto y marcas (flechas, círculos, recuadros).
-- Genera desde Inicio un **listado estadístico en Word** (horizontal): resumen por objeto y por mes, resumen de presupuestos (emitidos, aceptados, rechazados, pendientes, importes, tasas de aceptación y plazos medios) y listado de visitas. Filtrable por periodo, objeto y estado del presupuesto.
+- Genera desde Inicio un **listado estadístico en Word** (horizontal): resumen por objeto, por mes y por tipo de trabajo, resumen de presupuestos (emitidos, aceptados, rechazados, pendientes, importes, tasas de aceptación y plazos medios) y listado de visitas. Filtrable por periodo, objeto, tipo de trabajo y estado del presupuesto.
 - Copia de seguridad automática, exportación/importación en JSON e intercambio con una carpeta (OneDrive) para varios dispositivos.
 
 ## Uso
@@ -30,12 +30,17 @@ Abre <https://chocarat.github.io/VISITAS/index.html> en Chrome (Android) e inst�
 
 ## Historial de versiones
 
+### v1.2 (22/12/2026)
+- Nuevo campo «Tipo de trabajo» (Proyecto, Proyecto de reforma, Dictamen, IEE, CEE, Levantamiento…): se elige de una lista o se escribe uno nuevo, que pasa a la lista.
+- Nuevo campo «Referencia del presupuesto» (la del Excel de presupuestos), visible cuando hay presupuesto emitido.
+- Filtro por tipo de trabajo, tabla «Tipo de trabajo» en el resumen del Word y columnas nuevas en el listado.
+- Búsqueda en Inicio también por tipo y referencia.
+
 ### v1.1 (22/12/2026)
-- Nueva tarjeta «Presupuesto» en la ficha: emitido (fecha e importe) y respuesta (pendiente, aceptado, rechazado, con fecha).
+- Tarjeta «Presupuesto» en la ficha: emitido (fecha e importe) y respuesta (pendiente, aceptado, rechazado, con fecha).
 - Etiqueta del estado del presupuesto en la lista de visitas.
 - El listado estadístico pasa de Ajustes a Inicio (con filtros desplegables) y se genera en horizontal, con resumen de presupuestos y sin columna de fotos.
-- Nuevo filtro del listado por estado del presupuesto.
-- Las visitas anteriores siguen siendo compatibles (sin presupuesto).
+- Filtro del listado por estado del presupuesto.
 
 ### v1.0 (16/12/2026)
 - Primera versión.
